@@ -1,6 +1,7 @@
 """Pure-stdlib deterministic epistemic claim consistency auditor."""
 
 from .calibration import build_hypergeometric_sample_plan, evaluate_calibration
+from .ci_reporters import render_junit_xml, render_sarif_210
 from .contradiction_checker import check_contradictions
 from .epistemic_ledger import build_epistemic_ledger, verify_ledger_chain
 from .gates import (
@@ -48,6 +49,8 @@ __all__ = [
     "evaluate_calibration",
     "load_taxonomy",
     "quarantine_untrusted_inputs",
+    "render_junit_xml",
+    "render_sarif_210",
     "run_claim_audit",
     "scan_python_ast_magic_literals",
     "triage_linguistic_risk_cues",

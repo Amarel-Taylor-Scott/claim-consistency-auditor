@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from .calibration import build_hypergeometric_sample_plan, evaluate_calibration
+from .ci_reporters import render_junit_xml, render_sarif_210
 from .epistemic_ledger import verify_ledger_chain
 from .gates import assert_no_disallowed_output_keys
 from .grid_runtime import NodeGrid, format_json, load_taxonomy
@@ -24,14 +25,18 @@ def _read_json_bounded(path: str | Path, max_bytes: int) -> Any:
     return json.loads(target.read_text(encoding="utf-8"))
 
 
-def _emit_json(payload: Any, indent: int, output_path: str | None = None) -> None:
-    rendered = format_json(payload, indent=indent) + "\n"
+def _emit_text(rendered: str, output_path: str | None = None) -> None:
+    content = rendered if rendered.endswith("\n") else rendered + "\n"
     if output_path:
         target = Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(rendered, encoding="utf-8")
+        target.write_text(content, encoding="utf-8")
     else:
-        sys.stdout.write(rendered)
+        sys.stdout.write(content)
+
+
+def _emit_json(payload: Any, indent: int, output_path: str | None = None) -> None:
+    _emit_text(format_json(payload, indent=indent), output_path=output_path)
 
 
 def _cmd_audit(args: argparse.Namespace) -> int:
@@ -46,7 +51,15 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         regime=args.regime,
         as_of_date=args.as_of or "",
     )
-    _emit_json(report, indent=int(cell["json_indent"]), output_path=args.output)
+    output_format = str(getattr(args, "format", "json"))
+    if output_format == "sarif":
+        rendered = render_sarif_210(report, indent=int(cell["json_indent"]))
+        _emit_text(rendered, output_path=args.output)
+    elif output_format == "junit":
+        rendered = render_junit_xml(report)
+        _emit_text(rendered, output_path=args.output)
+    else:
+        _emit_json(report, indent=int(cell["json_indent"]), output_path=args.output)
     return 0
 
 
@@ -139,6 +152,12 @@ def build_parser() -> argparse.ArgumentParser:
     audit_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
     audit_p.add_argument("--taxonomy", help="Optional path to risk_signal_taxonomy.json.")
     audit_p.add_argument("--as-of", dest="as_of", help="Reference ISO date (YYYY-MM-DD) for staleness.")
+    audit_p.add_argument(
+        "--format",
+        choices=("json", "sarif", "junit"),
+        default="json",
+        help="Output report format (default: json).",
+    )
     audit_p.set_defaults(handler=_cmd_audit)
 
     verify_p = sub.add_parser("verify-ledger", help="Verify SHA-256 chain integrity of an epistemic ledger.")
