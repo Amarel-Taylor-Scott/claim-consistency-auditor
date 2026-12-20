@@ -12,6 +12,7 @@ from .calibration import build_hypergeometric_sample_plan, evaluate_calibration
 from .epistemic_ledger import verify_ledger_chain
 from .gates import assert_no_disallowed_output_keys
 from .grid_runtime import NodeGrid, format_json, load_taxonomy
+from .mcp_server import serve_stdio
 from .report_builder import run_claim_audit
 
 
@@ -166,7 +167,18 @@ def build_parser() -> argparse.ArgumentParser:
     samp_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
     samp_p.set_defaults(handler=_cmd_sample_plan)
 
+    mcp_p = sub.add_parser("serve-mcp", help="Run zero-dependency stdio JSON-RPC 2.0 MCP server.")
+    mcp_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
+    mcp_p.add_argument("--taxonomy", help="Optional path to risk_signal_taxonomy.json.")
+    mcp_p.set_defaults(handler=_cmd_serve_mcp)
+
     return parser
+
+
+def _cmd_serve_mcp(args: argparse.Namespace) -> int:
+    grid = NodeGrid.load_default(args.grid)
+    taxonomy = load_taxonomy(args.taxonomy)
+    return serve_stdio(grid, taxonomy)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

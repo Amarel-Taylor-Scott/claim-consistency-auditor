@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "claim-consistency-auditor"
-version = "0.1.0"
+version = "0.2.0"
 description = "Deterministic, pure-stdlib epistemic claim consistency, lineage collapse, quote span verification, contradiction detection, and calibration auditor."
 readme = "README.md"
 license = "MIT"

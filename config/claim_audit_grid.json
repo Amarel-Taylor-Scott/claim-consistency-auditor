@@ -23,6 +23,17 @@
   ],
   "genesis_hash_char": "0",
   "genesis_hash_repeat": 64,
+  "mcp_protocol": {
+    "protocol_version": "2024-11-05",
+    "server_name": "claim-consistency-auditor",
+    "server_version": "0.2.0",
+    "jsonrpc_version": "2.0",
+    "err_parse": -32700,
+    "err_invalid_request": -32600,
+    "err_method_not_found": -32601,
+    "err_invalid_params": -32602,
+    "err_internal": -32603
+  },
   "expansion_policy": {
     "integer_step_multiplier": 2,
     "integer_min_step": 1,
