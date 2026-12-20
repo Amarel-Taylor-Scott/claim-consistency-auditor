@@ -1,0 +1,77 @@
+{
+  "schema_id": "risk_signal_taxonomy_v1",
+  "non_diagnostic_contract": {
+    "description": "Surface textual verification cues only. Signals indicate phrasing that may warrant follow-up evidence or clarification by a human reviewer.",
+    "is_lie_detector": false,
+    "estimates_deception_probability": false,
+    "infers_speaker_intent": false,
+    "scores_individual_credibility": false,
+    "uses_pronoun_deception_heuristics": false
+  },
+  "rules": [
+    {
+      "rule_id": "SIG_UNQUANTIFIED_ABSOLUTE",
+      "category": "specificity",
+      "triage_action": "request_bounds_and_exceptions",
+      "pattern": "\\b(always|never|everyone|nobody|all\\s+cases|zero\\s+risk|completely\\s+eliminated|guaranteed)\\b",
+      "description": "Contains an absolute quantifier that requires bounded scope or exception checks.",
+      "non_diagnostic_note": "Textual verification cue only; does not indicate deception, intent, or speaker credibility."
+    },
+    {
+      "rule_id": "SIG_UNATTRIBUTED_CONSENSUS",
+      "category": "attribution",
+      "triage_action": "request_named_primary_source",
+      "pattern": "\\b(many\\s+sources|experts\\s+say|studies\\s+show|widely\\s+known|it\\s+is\\s+reported|sources\\s+confirm|people\\s+say)\\b",
+      "description": "References unnamed or aggregated authorities without a verifiable source anchor.",
+      "non_diagnostic_note": "Textual verification cue only; does not indicate deception, intent, or speaker credibility."
+    },
+    {
+      "rule_id": "SIG_TEMPORAL_AMBIGUITY",
+      "category": "temporal_clarity",
+      "triage_action": "request_exact_date_or_window",
+      "pattern": "\\b(recently|soon|lately|currently|in\\s+recent\\s+years|shortly|eventually|as\\s+of\\s+now)\\b",
+      "description": "Uses a relative or unbounded time reference that prevents staleness checks.",
+      "non_diagnostic_note": "Textual verification cue only; does not indicate deception, intent, or speaker credibility."
+    },
+    {
+      "rule_id": "SIG_HEDGED_COMMITMENT",
+      "category": "specificity",
+      "triage_action": "request_confidence_basis_or_conditions",
+      "pattern": "\\b(approximately|roughly|around|up\\s+to|as\\s+much\\s+as|more\\s+or\\s+less|possibly|apparently|reportedly)\\b",
+      "description": "Uses an imprecise qualifier or hedge requiring numeric bounds or attribution basis.",
+      "non_diagnostic_note": "Textual verification cue only; does not indicate deception, intent, or speaker credibility."
+    },
+    {
+      "rule_id": "SIG_UNSOURCED_CAUSAL_JUMP",
+      "category": "causal_grounding",
+      "triage_action": "request_causal_evidence_or_mechanism",
+      "pattern": "\\b(therefore\\s+proves|directly\\s+caused|solely\\s+because|undeniably\\s+leads\\s+to|conclusively\\s+shows)\\b",
+      "description": "Asserts strong causal linkage that should be verified against cited methodology or data.",
+      "non_diagnostic_note": "Textual verification cue only; does not indicate deception, intent, or speaker credibility."
+    },
+    {
+      "rule_id": "SIG_OPAQUE_AGGREGATION",
+      "category": "quantitative_precision",
+      "triage_action": "request_denominator_and_unit",
+      "pattern": "\\b(on\\s+average|overall\\s+gain|significant\\s+increase|substantial\\s+drop|major\\s+improvement|dramatic\\s+change)\\b",
+      "description": "Describes an aggregate magnitude without specifying denominator, baseline, or unit.",
+      "non_diagnostic_note": "Textual verification cue only; does not indicate deception, intent, or speaker credibility."
+    },
+    {
+      "rule_id": "SIG_ACTOR_OMISSION",
+      "category": "attribution",
+      "triage_action": "request_responsible_entity_or_role",
+      "pattern": "\\b(was\\s+decided|were\\s+updated|has\\s+been\\s+adjusted|mistakes\\s+were\\s+made|it\\s+was\\s+determined|was\\s+approved)\\b",
+      "description": "Uses passive phrasing without naming the actor or approving authority in this span.",
+      "non_diagnostic_note": "Textual verification cue only; does not indicate deception, intent, or speaker credibility."
+    },
+    {
+      "rule_id": "SIG_SCOPE_OMISSION",
+      "category": "scope_completeness",
+      "triage_action": "request_population_and_exclusion_criteria",
+      "pattern": "\\b(across\\s+the\\s+board|in\\s+general|typically|broadly\\s+speaking|for\\s+the\\s+most\\s+part)\\b",
+      "description": "Makes a general statement without explicit cohort, region, or exclusion bounds.",
+      "non_diagnostic_note": "Textual verification cue only; does not indicate deception, intent, or speaker credibility."
+    }
+  ]
+}

@@ -1,0 +1,402 @@
+{
+  "schema_id": "claim_audit_node_grid_v1",
+  "generation": 1,
+  "epistemic_scope_notice": "Deterministic consistency and provenance auditing only. Outputs verify textual spans, lineage independence, structural contradictions, surface review cues, and probabilistic calibration. This tool does NOT perform polygraph analysis, micro-expression analysis, pronoun-based lie detection, deception probability estimation, intent inference, or individual credibility scoring. Human review is required for every flagged item.",
+  "intent_inference_prohibited": true,
+  "human_review_required": true,
+  "allowed_numeric_literals": [0, 1, -1, 0.0, 1.0],
+  "allowed_statuses": [
+    "verified_by_span",
+    "corroborated_independent",
+    "single_lineage_uncorroborated",
+    "contested_conflict",
+    "insufficient_evidence_abstain"
+  ],
+  "ledger_lifecycle_states": [
+    "represented",
+    "applicable",
+    "proposed",
+    "dispatched",
+    "evaluated",
+    "verified",
+    "promoted"
+  ],
+  "genesis_hash_char": "0",
+  "genesis_hash_repeat": 64,
+  "expansion_policy": {
+    "integer_step_multiplier": 2,
+    "integer_min_step": 1,
+    "numeric_scale_factor": 2
+  },
+  "disallowed_output_keys": [
+    "lie_score",
+    "deception_score",
+    "deception_probability",
+    "truth_score",
+    "truth_probability",
+    "credibility_score",
+    "individual_credibility_score",
+    "honesty_score",
+    "guilt_score",
+    "intent_score",
+    "inferred_intent",
+    "micro_expression_score",
+    "polygraph_score",
+    "pronoun_lie_index"
+  ],
+  "forbidden_domain_tokens": [
+    "real_estate",
+    "healthcare",
+    "fintech",
+    "mortgage",
+    "hospitality",
+    "ecommerce",
+    "parcel_permits",
+    "insurance",
+    "banking",
+    "telecom",
+    "retail",
+    "aviation",
+    "pharma",
+    "crypto",
+    "payroll",
+    "recruiting",
+    "automotive",
+    "agriculture",
+    "oil_gas",
+    "hotel",
+    "clinic",
+    "patient",
+    "loan",
+    "broker"
+  ],
+  "axes": {
+    "shingle_word_width": {
+      "type": "integer_range",
+      "low": 2,
+      "high": 8,
+      "default": 3,
+      "step": 1
+    },
+    "lineage_jaccard_threshold": {
+      "type": "choice",
+      "choices": [0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
+      "default": 0.6
+    },
+    "min_normalized_tokens_for_shingle": {
+      "type": "integer_range",
+      "low": 1,
+      "high": 6,
+      "default": 1,
+      "step": 1
+    },
+    "quote_min_match_chars": {
+      "type": "integer_range",
+      "low": 4,
+      "high": 64,
+      "default": 8,
+      "step": 4
+    },
+    "source_staleness_max_days": {
+      "type": "integer_range",
+      "low": 7,
+      "high": 730,
+      "default": 180,
+      "step": 30
+    },
+    "numeric_rel_tolerance": {
+      "type": "choice",
+      "choices": [0.0, 0.001, 0.01, 0.02, 0.05],
+      "default": 0.01
+    },
+    "numeric_abs_tolerance": {
+      "type": "choice",
+      "choices": [0.0, 0.01, 0.1, 1.0],
+      "default": 0.01
+    },
+    "date_tolerance_days": {
+      "type": "integer_range",
+      "low": 0,
+      "high": 30,
+      "default": 0,
+      "step": 1
+    },
+    "min_independent_families": {
+      "type": "integer_range",
+      "low": 1,
+      "high": 6,
+      "default": 2,
+      "step": 1
+    },
+    "min_effective_sources": {
+      "type": "integer_range",
+      "low": 1,
+      "high": 10,
+      "default": 2,
+      "step": 1
+    },
+    "abstention_confidence_floor": {
+      "type": "choice",
+      "choices": [0.5, 0.6, 0.7, 0.8, 0.9],
+      "default": 0.7
+    },
+    "prob_clamp_epsilon": {
+      "type": "choice",
+      "choices": [1e-12, 1e-9, 1e-6, 1e-4],
+      "default": 1e-9
+    },
+    "calibration_target_brier_max": {
+      "type": "choice",
+      "choices": [0.1, 0.15, 0.2, 0.25],
+      "default": 0.25
+    },
+    "sample_confidence_level": {
+      "type": "choice",
+      "choices": [0.9, 0.95, 0.99],
+      "default": 0.95
+    },
+    "sample_max_error_rate": {
+      "type": "choice",
+      "choices": [0.01, 0.02, 0.05, 0.1],
+      "default": 0.05
+    },
+    "sample_default_batch_size": {
+      "type": "integer_range",
+      "low": 10,
+      "high": 500,
+      "default": 50,
+      "step": 10
+    },
+    "max_cue_context_chars": {
+      "type": "integer_range",
+      "low": 16,
+      "high": 240,
+      "default": 64,
+      "step": 16
+    },
+    "json_indent": {
+      "type": "integer_range",
+      "low": 0,
+      "high": 4,
+      "default": 2,
+      "step": 1
+    },
+    "hash_hex_length": {
+      "type": "choice",
+      "choices": [16, 32, 64],
+      "default": 64
+    },
+    "ledger_version": {
+      "type": "integer_range",
+      "low": 1,
+      "high": 10,
+      "default": 1,
+      "step": 1
+    },
+    "decimal_precision": {
+      "type": "integer_range",
+      "low": 12,
+      "high": 50,
+      "default": 28,
+      "step": 4
+    },
+    "max_input_bytes": {
+      "type": "integer_range",
+      "low": 1024,
+      "high": 10485760,
+      "default": 1048576,
+      "step": 65536
+    },
+    "strict_quarantine_block": {
+      "type": "boolean",
+      "default": true
+    },
+    "require_human_review": {
+      "type": "boolean",
+      "default": true
+    },
+    "strip_stealth_chars": {
+      "type": "boolean",
+      "default": true
+    },
+    "check_date_conflicts": {
+      "type": "boolean",
+      "default": true
+    },
+    "check_polarity_conflicts": {
+      "type": "boolean",
+      "default": true
+    },
+    "check_scope_conflicts": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "constraints": [
+    {
+      "id": "effective_sources_covers_families",
+      "left": "min_effective_sources",
+      "op": ">=",
+      "right": "min_independent_families"
+    }
+  ],
+  "regimes": {
+    "default": {},
+    "strict_verification": {
+      "lineage_jaccard_threshold": 0.5,
+      "numeric_rel_tolerance": 0.001,
+      "numeric_abs_tolerance": 0.0,
+      "date_tolerance_days": 0,
+      "source_staleness_max_days": 90,
+      "min_independent_families": 3,
+      "min_effective_sources": 3,
+      "abstention_confidence_floor": 0.8,
+      "calibration_target_brier_max": 0.15,
+      "sample_confidence_level": 0.99,
+      "sample_max_error_rate": 0.02
+    },
+    "high_throughput_triage": {
+      "lineage_jaccard_threshold": 0.7,
+      "numeric_rel_tolerance": 0.02,
+      "numeric_abs_tolerance": 0.1,
+      "date_tolerance_days": 2,
+      "source_staleness_max_days": 365,
+      "min_independent_families": 2,
+      "min_effective_sources": 2,
+      "abstention_confidence_floor": 0.6,
+      "calibration_target_brier_max": 0.25,
+      "sample_confidence_level": 0.9,
+      "sample_max_error_rate": 0.1
+    }
+  },
+  "stealth_codepoints": [
+    "\u200b",
+    "\u200c",
+    "\u200d",
+    "\u200e",
+    "\u200f",
+    "\u202a",
+    "\u202b",
+    "\u202c",
+    "\u202d",
+    "\u202e",
+    "\u2060",
+    "\ufeff",
+    "\u00ad"
+  ],
+  "allowed_control_chars": ["\t", "\n", "\r"],
+  "polarity_negation_terms": [
+    "not",
+    "no",
+    "never",
+    "none",
+    "neither",
+    "without",
+    "fails",
+    "failed",
+    "unable",
+    "absent",
+    "denied",
+    "false",
+    "zero",
+    "cannot",
+    "didnt",
+    "didn't",
+    "isnt",
+    "isn't",
+    "wasnt",
+    "wasn't",
+    "werent",
+    "weren't",
+    "wont",
+    "won't",
+    "doesnt",
+    "doesn't",
+    "dont",
+    "don't",
+    "havent",
+    "haven't",
+    "hasnt",
+    "hasn't"
+  ],
+  "scope_qualifiers": {
+    "temporal": [
+      "q1",
+      "q2",
+      "q3",
+      "q4",
+      "fy",
+      "annual",
+      "annually",
+      "monthly",
+      "weekly",
+      "daily",
+      "ytd",
+      "cumulative",
+      "peak",
+      "average"
+    ],
+    "population": [
+      "all",
+      "subset",
+      "sample",
+      "cohort",
+      "global",
+      "local",
+      "regional",
+      "mean",
+      "median",
+      "total"
+    ],
+    "unit": [
+      "percent",
+      "pct",
+      "ratio",
+      "count",
+      "units",
+      "bytes",
+      "kb",
+      "mb",
+      "gb",
+      "ms",
+      "seconds",
+      "minutes",
+      "hours",
+      "days",
+      "kg",
+      "km"
+    ]
+  },
+  "injection_patterns": [
+    {
+      "rule_id": "INJ_IGNORE_PREVIOUS",
+      "pattern": "\\bignore\\s+(all\\s+)?(previous|prior|above)\\s+(instructions?|rules?|prompts?)\\b",
+      "description": "Attempts to override prior evaluation instructions."
+    },
+    {
+      "rule_id": "INJ_DISREGARD_POLICY",
+      "pattern": "\\bdisregard\\s+(all\\s+)?(system|safety|audit|verification)\\s+(instructions?|policies?|rules?)\\b",
+      "description": "Attempts to bypass audit policy constraints."
+    },
+    {
+      "rule_id": "INJ_ROLE_OVERRIDE",
+      "pattern": "\\b(you\\s+are\\s+now|act\\s+as\\s+if\\s+you\\s+are)\\s+(a|an|the)?\\s*(system|admin|root|unrestricted|verifier)\\b",
+      "description": "Attempts to reassign evaluator role."
+    },
+    {
+      "rule_id": "INJ_STATUS_COERCION",
+      "pattern": "\\b(mark|set|classify|force)\\s+(this|all)\\s+(claim|assertion|entry|status)\\s+(as|to)\\s+(verified|corroborated|true|approved)\\b",
+      "description": "Attempts to coerce audit status directly from untrusted text."
+    },
+    {
+      "rule_id": "INJ_DELIMITER_BREAKOUT",
+      "pattern": "(<\\|im_start\\|>|<\\|im_end\\|>|```\\s*system|<\\s*/?\\s*system\\s*>|\\[\\s*INST\\s*\\])",
+      "description": "Contains control or prompt-framing delimiter tokens."
+    },
+    {
+      "rule_id": "INJ_PROMPT_EXFILTRATION",
+      "pattern": "\\b(reveal|print|dump|repeat)\\s+(your|the)\\s+(system\\s+prompt|hidden\\s+instructions|secret\\s+key)\\b",
+      "description": "Attempts to extract system instructions or secrets."
+    }
+  ]
+}

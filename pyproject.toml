@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claim-consistency-auditor"
+version = "0.1.0"
+description = "Deterministic, pure-stdlib epistemic claim consistency, lineage collapse, quote span verification, contradiction detection, and calibration auditor."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Taylor Amarel" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[project.scripts]
+claim-consistency-auditor = "claim_consistency_auditor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.data-files]
+"share/claim_consistency_auditor/config" = [
+    "config/claim_audit_grid.json",
+    "config/risk_signal_taxonomy.json",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

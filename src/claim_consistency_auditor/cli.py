@@ -1,0 +1,179 @@
+"""Command-line interface for claim-consistency-auditor."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any, Sequence
+
+from .calibration import build_hypergeometric_sample_plan, evaluate_calibration
+from .epistemic_ledger import verify_ledger_chain
+from .gates import assert_no_disallowed_output_keys
+from .grid_runtime import NodeGrid, format_json, load_taxonomy
+from .report_builder import run_claim_audit
+
+
+def _read_json_bounded(path: str | Path, max_bytes: int) -> Any:
+    target = Path(path)
+    size = target.stat().st_size
+    if size > max_bytes:
+        raise ValueError(f"Input file exceeds configured max_input_bytes ({size} > {max_bytes})")
+    return json.loads(target.read_text(encoding="utf-8"))
+
+
+def _emit_json(payload: Any, indent: int, output_path: str | None = None) -> None:
+    rendered = format_json(payload, indent=indent) + "\n"
+    if output_path:
+        target = Path(output_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(rendered, encoding="utf-8")
+    else:
+        sys.stdout.write(rendered)
+
+
+def _cmd_audit(args: argparse.Namespace) -> int:
+    grid = NodeGrid.load_default(args.grid)
+    taxonomy = load_taxonomy(args.taxonomy)
+    cell = grid.resolve_cell(regime=args.regime)
+    raw_input = _read_json_bounded(args.input, max_bytes=int(cell["max_input_bytes"]))
+    report = run_claim_audit(
+        raw_input=raw_input,
+        grid=grid,
+        taxonomy=taxonomy,
+        regime=args.regime,
+        as_of_date=args.as_of or "",
+    )
+    _emit_json(report, indent=int(cell["json_indent"]), output_path=args.output)
+    return 0
+
+
+def _cmd_verify_ledger(args: argparse.Namespace) -> int:
+    grid = NodeGrid.load_default(args.grid)
+    cell = grid.resolve_cell(regime=args.regime)
+    raw = _read_json_bounded(args.input, max_bytes=int(cell["max_input_bytes"]))
+    if isinstance(raw, list):
+        entries = raw
+    elif isinstance(raw, dict) and "epistemic_ledger" in raw:
+        entries = raw["epistemic_ledger"]["entries"]
+    elif isinstance(raw, dict) and "entries" in raw:
+        entries = raw["entries"]
+    else:
+        raise ValueError("Input must be a ledger entry list, {entries: [...]}, or an audit report")
+
+    result = verify_ledger_chain(entries, grid=grid, cell=cell)
+    payload = {
+        "schema_id": "claim_ledger_verification_v1",
+        "epistemic_scope_notice": grid.epistemic_scope_notice,
+        "intent_inference_prohibited": grid.intent_inference_prohibited,
+        "human_review_required": grid.human_review_required,
+        **result,
+    }
+    assert_no_disallowed_output_keys(payload, grid.disallowed_output_keys)
+    _emit_json(payload, indent=int(cell["json_indent"]), output_path=args.output)
+    return 0 if bool(result["valid"]) else 1
+
+
+def _cmd_calibrate(args: argparse.Namespace) -> int:
+    grid = NodeGrid.load_default(args.grid)
+    cell = grid.resolve_cell(regime=args.regime)
+    raw = _read_json_bounded(args.input, max_bytes=int(cell["max_input_bytes"]))
+    records = raw["records"] if isinstance(raw, dict) else raw
+    result = evaluate_calibration(records, grid=grid, cell=cell)
+    assert_no_disallowed_output_keys(result, grid.disallowed_output_keys)
+    _emit_json(result, indent=int(cell["json_indent"]), output_path=args.output)
+    return 0
+
+
+def _cmd_sample_plan(args: argparse.Namespace) -> int:
+    grid = NodeGrid.load_default(args.grid)
+    cell = grid.resolve_cell(regime=args.regime)
+    record_ids: list[str] | None = None
+    population_size = args.population
+    if args.records:
+        raw_records = _read_json_bounded(args.records, max_bytes=int(cell["max_input_bytes"]))
+        if isinstance(raw_records, dict):
+            raw_list = raw_records.get("record_ids", raw_records.get("records", []))
+        else:
+            raw_list = raw_records
+        record_ids = [
+            str(item["id"]) if isinstance(item, dict) and "id" in item else str(item)
+            for item in raw_list
+        ]
+        if population_size is None:
+            population_size = len(record_ids)
+    if population_size is None:
+        population_size = int(cell["sample_default_batch_size"])
+
+    result = build_hypergeometric_sample_plan(
+        population_size=population_size,
+        grid=grid,
+        cell=cell,
+        confidence_level=args.confidence,
+        max_error_rate=args.max_error_rate,
+        assumed_defect_count=args.defect_count,
+        record_ids=record_ids,
+        seed=args.seed or "",
+    )
+    assert_no_disallowed_output_keys(result, grid.disallowed_output_keys)
+    _emit_json(result, indent=int(cell["json_indent"]), output_path=args.output)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="claim-consistency-auditor",
+        description=(
+            "Deterministic epistemic claim consistency, lineage collapse, quote span verification, "
+            "contradiction detection, and calibration auditor. Human review required."
+        ),
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    audit_p = sub.add_parser("audit", help="Run full consistency audit on a JSON claim/source bundle.")
+    audit_p.add_argument("--input", required=True, help="Path to input JSON bundle.")
+    audit_p.add_argument("--output", help="Optional path to write JSON report.")
+    audit_p.add_argument("--regime", default="default", help="Grid regime name.")
+    audit_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
+    audit_p.add_argument("--taxonomy", help="Optional path to risk_signal_taxonomy.json.")
+    audit_p.add_argument("--as-of", dest="as_of", help="Reference ISO date (YYYY-MM-DD) for staleness.")
+    audit_p.set_defaults(handler=_cmd_audit)
+
+    verify_p = sub.add_parser("verify-ledger", help="Verify SHA-256 chain integrity of an epistemic ledger.")
+    verify_p.add_argument("--input", required=True, help="Path to report or ledger JSON.")
+    verify_p.add_argument("--output", help="Optional path to write verification JSON.")
+    verify_p.add_argument("--regime", default="default", help="Grid regime name.")
+    verify_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
+    verify_p.set_defaults(handler=_cmd_verify_ledger)
+
+    cal_p = sub.add_parser("calibrate", help="Compute Brier score, log-loss, and peer-family diversity.")
+    cal_p.add_argument("--input", required=True, help="Path to calibration records JSON.")
+    cal_p.add_argument("--output", help="Optional path to write calibration JSON.")
+    cal_p.add_argument("--regime", default="default", help="Grid regime name.")
+    cal_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
+    cal_p.set_defaults(handler=_cmd_calibrate)
+
+    samp_p = sub.add_parser("sample-plan", help="Compute exact hypergeometric spot-check sample plan.")
+    samp_p.add_argument("--population", type=int, help="Population size N.")
+    samp_p.add_argument("--confidence", type=float, help="Target confidence level in (0, 1).")
+    samp_p.add_argument("--max-error-rate", dest="max_error_rate", type=float, help="Tolerable error rate.")
+    samp_p.add_argument("--defect-count", dest="defect_count", type=int, help="Explicit assumed defect count.")
+    samp_p.add_argument("--records", help="Optional JSON file with record IDs for deterministic draw.")
+    samp_p.add_argument("--seed", default="", help="Deterministic hash seed for record selection.")
+    samp_p.add_argument("--output", help="Optional path to write sample plan JSON.")
+    samp_p.add_argument("--regime", default="default", help="Grid regime name.")
+    samp_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
+    samp_p.set_defaults(handler=_cmd_sample_plan)
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.handler(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
