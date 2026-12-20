@@ -16,7 +16,7 @@ from claim_consistency_auditor.grid_runtime import NodeGrid
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PACKAGE_ROOT / "src"
-SKILL_FILE = Path("/home/username/.agents/skills/claim-consistency-auditor/SKILL.md")
+SKILL_FILE = PACKAGE_ROOT / "SKILL.md"
 
 
 def test_src_has_zero_hardcoded_numeric_magic_literals() -> None:

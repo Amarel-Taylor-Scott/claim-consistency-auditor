@@ -33,6 +33,20 @@ def run_claim_audit(
     effective_as_of = as_of_date or audit_input.as_of_date
 
     lineage_report = collapse_lineages(audit_input.sources, grid=active_grid, cell=cell)
+    quarantine_results = quarantine_untrusted_inputs(
+        audit_input.claims,
+        audit_input.sources,
+        grid=active_grid,
+        cell=cell,
+    )
+    quarantined_claim_ids = {
+        str(item["record_id"])
+        for item in quarantine_results
+        if bool(item.get("quarantined")) and item.get("record_kind") == "claim"
+    }
+    clean_claims = [
+        claim for claim in audit_input.claims if claim.claim_id not in quarantined_claim_ids
+    ]
     quote_verifications = verify_quote_spans(
         audit_input.claims,
         audit_input.sources,
@@ -40,17 +54,11 @@ def run_claim_audit(
         cell=cell,
         as_of_date_str=effective_as_of,
     )
-    contradictions = check_contradictions(audit_input.claims, grid=active_grid, cell=cell)
+    contradictions = check_contradictions(clean_claims, grid=active_grid, cell=cell)
     risk_cues = triage_linguistic_risk_cues(
-        audit_input.claims,
+        clean_claims,
         grid=active_grid,
         taxonomy=active_taxonomy,
-        cell=cell,
-    )
-    quarantine_results = quarantine_untrusted_inputs(
-        audit_input.claims,
-        audit_input.sources,
-        grid=active_grid,
         cell=cell,
     )
     ledger = build_epistemic_ledger(

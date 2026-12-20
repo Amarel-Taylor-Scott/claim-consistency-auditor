@@ -120,7 +120,16 @@ def build_epistemic_ledger(
         stale_quote_count = sum(
             1 for qv in claim_quotes if bool(qv["is_stale"]) or bool(qv["future_dated"])
         )
-        n_eff, indep_families = effective_counts_for_sources(claim.source_ids, lineage_report)
+        verified_source_ids = [
+            str(qv["source_id"])
+            for qv in claim_quotes
+            if bool(qv.get("quote_verified"))
+            and str(qv.get("source_id") or "") not in quarantined_sources
+        ]
+        if verified_quote_count > 0:
+            n_eff, indep_families = effective_counts_for_sources(verified_source_ids, lineage_report)
+        else:
+            n_eff, indep_families = effective_counts_for_sources(claim.source_ids, lineage_report)
         status, reasons = _resolve_claim_status(
             claim=claim,
             n_eff=n_eff,
