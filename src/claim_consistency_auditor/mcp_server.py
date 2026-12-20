@@ -76,6 +76,10 @@ def build_tool_definitions() -> list[dict[str, Any]]:
     ]
 
 
+class _UnknownToolError(Exception):
+    """Raised only when an MCP tools/call references an unregistered tool name."""
+
+
 def _call_tool(
     name: str,
     arguments: Mapping[str, Any],
@@ -131,7 +135,7 @@ def _call_tool(
         )
         assert_no_disallowed_output_keys(res, grid.disallowed_output_keys)
         return res
-    raise KeyError(name)
+    raise _UnknownToolError(name)
 
 
 def handle_rpc_message(
@@ -183,7 +187,7 @@ def handle_rpc_message(
                     "isError": False,
                 },
             }
-        except KeyError:
+        except _UnknownToolError:
             return {"jsonrpc": jrpc, "id": req_id, "error": {"code": int(proto["err_invalid_params"]), "message": f"Unknown tool: {tname}"}}
         except Exception as exc:
             return {
