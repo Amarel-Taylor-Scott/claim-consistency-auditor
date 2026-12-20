@@ -23,6 +23,20 @@
   ],
   "genesis_hash_char": "0",
   "genesis_hash_repeat": 64,
+  "analog_scoring": {
+    "scale_max": 100.0,
+    "harmonic_factor": 2.0,
+    "support_half_saturation": 1.8,
+    "verified_quote_bonus": 0.45,
+    "family_bonus": 0.55,
+    "conflict_weight": 2.0,
+    "stale_quote_weight": 0.65,
+    "refutation_half_saturation": 1.5,
+    "tension_min_blend": 0.5,
+    "tension_confidence_penalty": 0.45,
+    "contested_tension_min": 50.0,
+    "rounding_digits": 2
+  },
   "mcp_protocol": {
     "protocol_version": "2024-11-05",
     "server_name": "claim-consistency-auditor",

@@ -204,6 +204,7 @@ class NodeGrid:
             for entry in self._raw["injection_patterns"]
         )
         self.expansion_policy: dict[str, Any] = dict(self._raw["expansion_policy"])
+        self.analog_scoring: dict[str, Any] = dict(self._raw.get("analog_scoring", {}))
         self.constraints: tuple[dict[str, str], ...] = tuple(
             {str(k): str(v) for k, v in item.items()} for item in self._raw.get("constraints", ())
         )

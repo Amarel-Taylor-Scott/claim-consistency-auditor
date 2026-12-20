@@ -97,10 +97,27 @@ def build_epistemic_ledger(
     for qv in quote_verifications:
         quotes_by_claim.setdefault(str(qv["claim_id"]), []).append(qv)
 
-    conflict_claim_ids: set[str] = set()
+    conflict_counts: dict[str, int] = {}
     for conflict in contradictions:
-        conflict_claim_ids.add(str(conflict["left_claim_id"]))
-        conflict_claim_ids.add(str(conflict["right_claim_id"]))
+        left_id = str(conflict["left_claim_id"])
+        right_id = str(conflict["right_claim_id"])
+        conflict_counts[left_id] = conflict_counts.get(left_id, 0) + 1
+        conflict_counts[right_id] = conflict_counts.get(right_id, 0) + 1
+    conflict_claim_ids: set[str] = set(conflict_counts.keys())
+
+    a_cfg = grid.analog_scoring
+    a_scale = float(a_cfg["scale_max"])
+    a_digits = int(a_cfg["rounding_digits"])
+    a_harm = float(a_cfg["harmonic_factor"])
+    a_sup_k = float(a_cfg["support_half_saturation"])
+    a_vq_w = float(a_cfg["verified_quote_bonus"])
+    a_fam_w = float(a_cfg["family_bonus"])
+    a_con_w = float(a_cfg["conflict_weight"])
+    a_stale_w = float(a_cfg["stale_quote_weight"])
+    a_ref_k = float(a_cfg["refutation_half_saturation"])
+    a_min_blend = float(a_cfg["tension_min_blend"])
+    a_pen = float(a_cfg["tension_confidence_penalty"])
+    a_contested_min = float(a_cfg["contested_tension_min"])
 
     quarantined_claims: set[str] = set()
     quarantined_sources: set[str] = set()
@@ -144,6 +161,48 @@ def build_epistemic_ledger(
         if status not in allowed_statuses:
             raise ValueError(f"Resolved status '{status}' not in allowed statuses")
 
+        raw_src_count = len(claim.source_ids)
+        quarantined_hit = (
+            claim.claim_id in quarantined_claims
+            or any(sid in quarantined_sources for sid in claim.source_ids)
+        )
+        sup_eff = float(n_eff) + (float(verified_quote_count) * a_vq_w) + (float(indep_families) * a_fam_w)
+        support_score = (
+            0.0 if (quarantined_hit or sup_eff <= 0.0) else (a_scale * (sup_eff / (sup_eff + a_sup_k)))
+        )
+        ref_eff = (float(conflict_counts.get(claim.claim_id, 0)) * a_con_w) + (
+            float(stale_quote_count) * a_stale_w
+        )
+        refutation_score = 0.0 if ref_eff <= 0.0 else (a_scale * (ref_eff / (ref_eff + a_ref_k)))
+        total_sr = support_score + refutation_score
+        if total_sr <= 0.0:
+            tension_score = 0.0
+        else:
+            min_side = min(support_score, refutation_score)
+            harmonic = (a_harm * support_score * refutation_score) / total_sr
+            tension_score = (a_min_blend * min_side) + ((1.0 - a_min_blend) * harmonic)
+        conf_score = 0.0 if quarantined_hit else max(0.0, support_score - (tension_score * a_pen))
+        signed_balance = support_score - refutation_score
+        if raw_src_count > 0:
+            ind_ratio = min(1.0, max(0.0, float(n_eff) / float(raw_src_count)))
+            ind_score: float | None = round(a_scale * ind_ratio, a_digits)
+            echo_score: float | None = round(a_scale * (1.0 - ind_ratio), a_digits)
+        else:
+            ind_score = None
+            echo_score = None
+
+        analog_profile = {
+            "scale_max": a_scale,
+            "support_strength_0_100": round(support_score, a_digits),
+            "refutation_strength_0_100": round(refutation_score, a_digits),
+            "tension_index_0_100": round(tension_score, a_digits),
+            "signed_balance": round(signed_balance, a_digits),
+            "confidence_0_100": round(conf_score, a_digits),
+            "source_independence_0_100": ind_score,
+            "echo_duplication_ratio_0_100": echo_score,
+            "is_quarantined_zeroed": quarantined_hit,
+        }
+
         body: dict[str, Any] = {
             "ledger_version": ledger_version,
             "seq": seq,
@@ -156,6 +215,7 @@ def build_epistemic_ledger(
             "independent_families": indep_families,
             "verified_quote_count": verified_quote_count,
             "evidence_refs": sorted(claim.source_ids),
+            "analog_profile": analog_profile,
             "timestamp_utc": timestamp_utc,
         }
         entry_hash = _compute_entry_hash(body, hex_length=hex_length)
@@ -164,12 +224,29 @@ def build_epistemic_ledger(
         prev_hash = entry_hash
 
     verification = verify_ledger_chain(entries, grid=grid, cell=cell)
+    if entries:
+        conf_vals = [float(e["analog_profile"]["confidence_0_100"]) for e in entries]
+        tens_vals = [float(e["analog_profile"]["tension_index_0_100"]) for e in entries]
+        analog_summary = {
+            "mean_confidence_0_100": round(sum(conf_vals) / float(len(conf_vals)), a_digits),
+            "mean_tension_0_100": round(sum(tens_vals) / float(len(tens_vals)), a_digits),
+            "max_tension_0_100": round(max(tens_vals), a_digits),
+            "contested_tension_count": sum(1 for t in tens_vals if t >= a_contested_min),
+        }
+    else:
+        analog_summary = {
+            "mean_confidence_0_100": None,
+            "mean_tension_0_100": None,
+            "max_tension_0_100": None,
+            "contested_tension_count": 0,
+        }
     return {
         "ledger_version": ledger_version,
         "hash_hex_length": hex_length,
         "genesis_hash": _genesis_for_length(grid, hex_length=hex_length),
         "head_hash": prev_hash,
         "entry_count": len(entries),
+        "analog_summary": analog_summary,
         "entries": entries,
         "chain_verification": verification,
     }

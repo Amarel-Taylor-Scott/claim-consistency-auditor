@@ -120,3 +120,17 @@ def test_ledger_chain_detects_tampering() -> None:
     check = verify_ledger_chain(tampered, grid=grid)
     assert check["valid"] is False
     assert check["errors"]
+
+
+def test_ledger_entries_include_dual_channel_analog_profiles() -> None:
+    report = run_claim_audit(_build_five_status_bundle())
+    by_id = {e["claim_id"]: e["analog_profile"] for e in report["epistemic_ledger"]["entries"]}
+    assert by_id["c_corroborated"]["support_strength_0_100"] > by_id["c_span_only"]["support_strength_0_100"]
+    assert by_id["c_corroborated"]["tension_index_0_100"] == 0.0
+    assert by_id["c_conflict_left"]["refutation_strength_0_100"] > 0.0
+    assert by_id["c_conflict_left"]["tension_index_0_100"] > 0.0
+    assert by_id["c_abstain"]["support_strength_0_100"] == 0.0
+    assert by_id["c_abstain"]["tension_index_0_100"] == 0.0
+    assert by_id["c_abstain"]["source_independence_0_100"] is None
+    assert by_id["c_uncorroborated"]["refutation_strength_0_100"] > 0.0
+    assert report["epistemic_ledger"]["analog_summary"]["mean_confidence_0_100"] is not None
