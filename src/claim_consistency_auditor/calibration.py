@@ -7,7 +7,7 @@ from decimal import Decimal, localcontext
 from fractions import Fraction
 from typing import Any, Iterable, Mapping
 
-from .grid_runtime import NodeGrid, sha256_hex
+from .grid_runtime import NodeGrid, canonical_json, sha256_hex
 
 
 def _to_decimal(raw: Any, field_name: str) -> Decimal:
@@ -302,3 +302,142 @@ def build_hypergeometric_sample_plan(
         "zero_defect_probability": prob_str,
         "selected_record_ids": selected_ids,
     }
+
+
+def _to_analog_confidence_0_100(
+    rec: Mapping[str, Any],
+    scale_max: Decimal,
+) -> Decimal:
+    if "confidence_0_100" in rec and rec["confidence_0_100"] is not None:
+        raw = rec["confidence_0_100"]
+        if isinstance(raw, bool):
+            raise ValueError("confidence_0_100 must be numeric, not boolean")
+        val = Decimal(str(raw))
+        if val < Decimal(0) or val > scale_max:
+            raise ValueError(f"confidence_0_100 must lie in [0, {scale_max}], got {val}")
+        return val
+    prob = _to_decimal(rec["probability"], "probability")
+    return prob * scale_max
+
+
+def evaluate_analog_confidence_calibration(
+    records: Iterable[Mapping[str, Any]],
+    grid: NodeGrid,
+    cell: Mapping[str, Any],
+    usable_floor_override: int | None = None,
+) -> dict[str, Any]:
+    """Evaluate continuous 0-100% analog confidence calibration against the 70% default usable floor."""
+    a_cfg = grid.analog_scoring
+    scale_max = Decimal(str(a_cfg["scale_max"]))
+    digits = int(a_cfg["rounding_digits"])
+    precision = int(cell["decimal_precision"])
+    hex_length = int(cell["hash_hex_length"])
+
+    effective_floor_int = (
+        int(cell["usable_confidence_floor_0_100"])
+        if usable_floor_override is None
+        else int(grid.bounds.clamp("usable_confidence_floor_0_100", int(usable_floor_override)))
+    )
+    usable_floor = Decimal(effective_floor_int)
+
+    ordered = sorted(records, key=lambda item: str(item.get("id", "")))
+    normalized_for_base: list[dict[str, Any]] = []
+    conf_values: list[Decimal] = []
+    contention_values: list[Decimal] = []
+    usable_outcomes: list[Decimal] = []
+    below_floor_outcomes: list[Decimal] = []
+
+    with localcontext() as ctx:
+        ctx.prec = precision
+        for idx, rec in enumerate(ordered):
+            if bool(rec.get("abstained", False)):
+                normalized_for_base.append(dict(rec))
+                continue
+            conf_0_100 = _to_analog_confidence_0_100(rec, scale_max=scale_max)
+            prob = conf_0_100 / scale_max
+            outcome = _to_outcome(rec["outcome"])
+            conf_values.append(conf_0_100)
+
+            if "contention_0_100" in rec and rec["contention_0_100"] is not None:
+                raw_cont = rec["contention_0_100"]
+                if isinstance(raw_cont, bool):
+                    raise ValueError("contention_0_100 must be numeric, not boolean")
+                cont_val = Decimal(str(raw_cont))
+                if cont_val < Decimal(0) or cont_val > scale_max:
+                    raise ValueError(f"contention_0_100 must lie in [0, {scale_max}], got {cont_val}")
+                contention_values.append(cont_val)
+
+            if conf_0_100 >= usable_floor:
+                usable_outcomes.append(outcome)
+            else:
+                below_floor_outcomes.append(outcome)
+
+            normalized_for_base.append(
+                {
+                    "id": str(rec.get("id") or f"rec_{idx}"),
+                    "probability": str(prob),
+                    "outcome": int(outcome),
+                    "peer_family": str(rec.get("peer_family", "default_family")),
+                }
+            )
+
+        base_eval = evaluate_calibration(normalized_for_base, grid=grid, cell=cell)
+        eval_cnt = len(conf_values)
+        mean_conf = (
+            None
+            if eval_cnt == 0
+            else round(float(sum(conf_values) / Decimal(eval_cnt)), digits)
+        )
+        mean_cont = (
+            None
+            if not contention_values
+            else round(float(sum(contention_values) / Decimal(len(contention_values))), digits)
+        )
+        usable_cnt = len(usable_outcomes)
+        below_cnt = len(below_floor_outcomes)
+        usable_acc = (
+            None
+            if usable_cnt == 0
+            else round(float((sum(usable_outcomes) / Decimal(usable_cnt)) * scale_max), digits)
+        )
+        overall_acc = (
+            None
+            if eval_cnt == 0
+            else round(
+                float(((sum(usable_outcomes) + sum(below_floor_outcomes)) / Decimal(eval_cnt)) * scale_max),
+                digits,
+            )
+        )
+        cal_gap = (
+            None
+            if mean_conf is None or overall_acc is None
+            else round(abs(mean_conf - overall_acc), digits)
+        )
+
+    payload: dict[str, Any] = {
+        "schema_id": "claim_analog_calibration_report_v1",
+        "epistemic_scope_notice": grid.epistemic_scope_notice,
+        "intent_inference_prohibited": grid.intent_inference_prohibited,
+        "human_review_required": grid.human_review_required,
+        "scale_max": float(scale_max),
+        "usable_confidence_floor_0_100": float(usable_floor),
+        "calibration_status": base_eval["calibration_status"],
+        "total_records": base_eval["total_records"],
+        "evaluated_count": base_eval["evaluated_count"],
+        "abstained_count": base_eval["abstained_count"],
+        "usable_band_count": usable_cnt,
+        "below_floor_retained_count": below_cnt,
+        "mean_confidence_0_100": mean_conf,
+        "mean_contention_0_100": mean_cont,
+        "usable_band_accuracy_0_100": usable_acc,
+        "overall_accuracy_0_100": overall_acc,
+        "calibration_gap_0_100": cal_gap,
+        "brier_score": base_eval["brier_score"],
+        "brier_target_max": base_eval["brier_target_max"],
+        "log_loss": base_eval["log_loss"],
+        "distinct_peer_families": base_eval["distinct_peer_families"],
+        "effective_peer_families": base_eval["effective_peer_families"],
+        "simpson_diversity": base_eval["simpson_diversity"],
+    }
+    payload["calibration_sha256"] = sha256_hex(canonical_json(payload), hex_length=hex_length)
+    return payload

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "claim-consistency-auditor"
-version = "0.2.0"
+version = "0.3.0"
 description = "Deterministic, pure-stdlib epistemic claim consistency, lineage collapse, quote span verification, contradiction detection, and calibration auditor."
 readme = "README.md"
 license = "MIT"
@@ -19,6 +19,9 @@ classifiers = [
 
 [project.scripts]
 claim-consistency-auditor = "claim_consistency_auditor.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Amarel-Taylor-Scott/claim-consistency-auditor"
 
 [tool.setuptools.packages.find]
 where = ["src"]

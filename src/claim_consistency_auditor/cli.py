@@ -10,10 +10,12 @@ from typing import Any, Sequence
 
 from .calibration import (
     build_hypergeometric_sample_plan,
+    evaluate_analog_confidence_calibration,
     evaluate_calibration,
     evaluate_calibration_drift,
 )
 from .ci_reporters import render_junit_xml, render_sarif_210
+from .computer_use_verifier import verify_computer_use_screen_claims
 from .epistemic_ledger import verify_ledger_chain
 from .gates import assert_no_disallowed_output_keys
 from .grid_runtime import NodeGrid, format_json, load_taxonomy
@@ -158,6 +160,49 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_calibrate_analog(args: argparse.Namespace) -> int:
+    grid = NodeGrid.load_default(args.grid)
+    overrides = (
+        {"usable_confidence_floor_0_100": int(args.usable_floor)}
+        if args.usable_floor is not None
+        else None
+    )
+    cell = grid.resolve_cell(regime=args.regime, overrides=overrides)
+    raw = _read_json_bounded(args.input, max_bytes=int(cell["max_input_bytes"]))
+    records = raw["records"] if isinstance(raw, dict) else raw
+    result = evaluate_analog_confidence_calibration(
+        records,
+        grid=grid,
+        cell=cell,
+        usable_floor_override=args.usable_floor,
+    )
+    assert_no_disallowed_output_keys(result, grid.disallowed_output_keys)
+    _emit_json(result, indent=int(cell["json_indent"]), output_path=args.output)
+    return 0
+
+
+def _cmd_verify_screen_claims(args: argparse.Namespace) -> int:
+    grid = NodeGrid.load_default(args.grid)
+    taxonomy = load_taxonomy(args.taxonomy)
+    overrides = (
+        {"usable_confidence_floor_0_100": int(args.usable_floor)}
+        if args.usable_floor is not None
+        else None
+    )
+    cell = grid.resolve_cell(regime=args.regime, overrides=overrides)
+    raw = _read_json_bounded(args.input, max_bytes=int(cell["max_input_bytes"]))
+    result = verify_computer_use_screen_claims(
+        screen_payload=raw,
+        grid=grid,
+        taxonomy=taxonomy,
+        regime=args.regime,
+        overrides=overrides,
+        as_of_date=args.as_of or "",
+    )
+    _emit_json(result, indent=int(cell["json_indent"]), output_path=args.output)
+    return 0 if result["status"] != "halted" else 1
+
+
 def _cmd_sample_plan(args: argparse.Namespace) -> int:
     grid = NodeGrid.load_default(args.grid)
     cell = grid.resolve_cell(regime=args.regime)
@@ -269,6 +314,30 @@ def build_parser() -> argparse.ArgumentParser:
     drift_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
     drift_p.add_argument("--fail-on-drift", action="store_true", help="Exit 1 when drift_detected is true.")
     drift_p.set_defaults(handler=_cmd_calibration_drift)
+
+    cal_analog_p = sub.add_parser(
+        "calibrate-analog",
+        help="Evaluate continuous 0-100 analog confidence calibration against the 70/100 default usable floor.",
+    )
+    cal_analog_p.add_argument("--input", required=True, help="Path to 0-100 analog calibration records JSON.")
+    cal_analog_p.add_argument("--output", help="Optional path to write analog calibration report JSON.")
+    cal_analog_p.add_argument("--regime", default="default", help="Grid regime name.")
+    cal_analog_p.add_argument("--usable-floor", dest="usable_floor", type=int, help="Usable confidence floor (0-100).")
+    cal_analog_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
+    cal_analog_p.set_defaults(handler=_cmd_calibrate_analog)
+
+    cu_p = sub.add_parser(
+        "verify-screen-claims",
+        help="Audit Computer-Use screen claims with OS-14 scrubbing, fail-closed handoff gates, and 0-100 analog calibration.",
+    )
+    cu_p.add_argument("--input", required=True, help="Path to Computer-Use screen payload JSON.")
+    cu_p.add_argument("--output", help="Optional path to write screen-claim receipt JSON.")
+    cu_p.add_argument("--regime", default="default", help="Grid regime name.")
+    cu_p.add_argument("--usable-floor", dest="usable_floor", type=int, help="Usable confidence floor (0-100).")
+    cu_p.add_argument("--as-of", dest="as_of", help="Reference ISO date (YYYY-MM-DD) for staleness.")
+    cu_p.add_argument("--grid", help="Optional path to claim_audit_grid.json.")
+    cu_p.add_argument("--taxonomy", help="Optional path to risk_signal_taxonomy.json.")
+    cu_p.set_defaults(handler=_cmd_verify_screen_claims)
 
     return parser
 

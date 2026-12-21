@@ -25,6 +25,7 @@
   "genesis_hash_repeat": 64,
   "analog_scoring": {
     "scale_max": 100.0,
+    "default_usable_confidence_0_100": 70.0,
     "harmonic_factor": 2.0,
     "support_half_saturation": 1.8,
     "verified_quote_bonus": 0.45,
@@ -35,12 +36,84 @@
     "tension_min_blend": 0.5,
     "tension_confidence_penalty": 0.45,
     "contested_tension_min": 50.0,
+    "contention_warning_floor_0_100": 30.0,
+    "freshness_decay_floor_0_100": 15.0,
     "rounding_digits": 2
+  },
+  "computer_use_verification": {
+    "min_fencing_token": 1,
+    "max_capture_chars": 65536,
+    "som_marker_regex": "\\[(\\d{1,3})\\]",
+    "signal_weight_quote_verified": 35.0,
+    "signal_weight_lineage": 25.0,
+    "signal_weight_freshness": 20.0,
+    "signal_weight_os14_clean": 20.0,
+    "hazard_penalty_injection": 45.0,
+    "hazard_penalty_contradiction": 35.0,
+    "hazard_penalty_secret_detected": 20.0,
+    "hazard_penalty_stale": 15.0,
+    "redaction_placeholders": {
+      "secret": "[REDACTED_SECRET_OS14]",
+      "query": "[REDACTED_QUERY_OS14]",
+      "pii": "[REDACTED_PII_OS14]"
+    },
+    "auth_or_challenge_markers": [
+      "sign in",
+      "log in",
+      "two-factor",
+      "2fa",
+      "mfa",
+      "verify you are human",
+      "cloudflare turnstile",
+      "turnstile",
+      "captcha",
+      "recaptcha",
+      "hcaptcha",
+      "single sign-on",
+      "re-authenticate"
+    ],
+    "secret_patterns": [
+      {
+        "rule_id": "OS14_GH_TOKEN",
+        "kind": "secret",
+        "pattern": "\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"
+      },
+      {
+        "rule_id": "OS14_API_KEY_SK",
+        "kind": "secret",
+        "pattern": "\\bsk-[A-Za-z0-9_-]{20,}\\b"
+      },
+      {
+        "rule_id": "OS14_AWS_ACCESS_KEY",
+        "kind": "secret",
+        "pattern": "\\bAKIA[0-9A-Z]{16}\\b"
+      },
+      {
+        "rule_id": "OS14_PEM_BLOCK",
+        "kind": "secret",
+        "pattern": "-----BEGIN [A-Z ]+ PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]+ PRIVATE KEY-----"
+      },
+      {
+        "rule_id": "OS14_BEARER_HEADER",
+        "kind": "secret",
+        "pattern": "(?i)\\bBearer\\s+[A-Za-z0-9._-]{20,}"
+      },
+      {
+        "rule_id": "OS14_URL_QUERY_SECRET",
+        "kind": "query",
+        "pattern": "([?&](?:token|access_token|api_key|key|secret|auth|sig|password)=)[^&\\s]+"
+      },
+      {
+        "rule_id": "OS14_SENSITIVE_ID",
+        "kind": "pii",
+        "pattern": "\\b\\d{3}-\\d{2}-\\d{4}\\b"
+      }
+    ]
   },
   "mcp_protocol": {
     "protocol_version": "2024-11-05",
     "server_name": "claim-consistency-auditor",
-    "server_version": "0.2.0",
+    "server_version": "0.3.0",
     "jsonrpc_version": "2.0",
     "err_parse": -32700,
     "err_invalid_request": -32600,
@@ -200,6 +273,13 @@
       "choices": [0.5, 0.6, 0.7, 0.8, 0.9],
       "default": 0.7
     },
+    "usable_confidence_floor_0_100": {
+      "type": "integer_range",
+      "low": 0,
+      "high": 100,
+      "default": 70,
+      "step": 5
+    },
     "prob_clamp_epsilon": {
       "type": "choice",
       "choices": [1e-12, 1e-9, 1e-6, 1e-4],
@@ -347,6 +427,7 @@
       "min_independent_families": 3,
       "min_effective_sources": 3,
       "abstention_confidence_floor": 0.8,
+      "usable_confidence_floor_0_100": 80,
       "calibration_target_brier_max": 0.15,
       "sample_confidence_level": 0.99,
       "sample_max_error_rate": 0.02
@@ -360,6 +441,7 @@
       "min_independent_families": 2,
       "min_effective_sources": 2,
       "abstention_confidence_floor": 0.6,
+      "usable_confidence_floor_0_100": 60,
       "calibration_target_brier_max": 0.25,
       "sample_confidence_level": 0.9,
       "sample_max_error_rate": 0.1

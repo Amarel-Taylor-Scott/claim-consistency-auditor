@@ -1,0 +1,19 @@
+# claim-consistency-auditor
+
+> Pure-stdlib deterministic epistemic claim consistency auditor featuring source lineage collapse (`n_eff`), exact/normalized quote-span verification, `Decimal` contradiction detection, continuous `0-100%` analog confidence calibration (`70%` default usable floor), Computer-Use screen-claim verification (`OS-14` secret scrubbing + fail-closed `human_handoff_required` gates), OpenTelemetry `gen_ai.*` span bridges, SARIF 2.1.0 / JUnit XML CI reporters, and a 6-tool stdio JSON-RPC 2.0 MCP server.
+
+## Entry Points
+
+- [README.md](README.md): Scope contract, module guide, CLI reference, and ecosystem links.
+- [SKILL.md](SKILL.md): Agent skill guide, 0-100% analog confidence calibration (70% default floor), Computer-Use verification workflow, and conformance guardrails.
+- [config/claim_audit_grid.json](config/claim_audit_grid.json): Declarative NodeGrid axes, regimes (`default`, `strict_verification`, `high_throughput_triage`), analog scoring parameters, and Computer-Use OS-14/handoff rules.
+- [src/claim_consistency_auditor/computer_use_verifier.py](src/claim_consistency_auditor/computer_use_verifier.py): `scrub_screen_capture_os14`, `detect_human_handoff_gate`, and `verify_computer_use_screen_claims`.
+- [src/claim_consistency_auditor/calibration.py](src/claim_consistency_auditor/calibration.py): `evaluate_calibration`, `evaluate_analog_confidence_calibration`, `evaluate_calibration_drift`, and `build_hypergeometric_sample_plan`.
+- [src/claim_consistency_auditor/epistemic_ledger.py](src/claim_consistency_auditor/epistemic_ledger.py): Append-only SHA-256 epistemic ledger with dual-channel 0-100 `analog_profile` and 70% usable floor margins.
+- [src/claim_consistency_auditor/mcp_server.py](src/claim_consistency_auditor/mcp_server.py): 6-tool pure-stdlib stdio JSON-RPC 2.0 MCP server.
+- [ATTRIBUTION_AND_PRIOR_ART.md](ATTRIBUTION_AND_PRIOR_ART.md): Epistemic verification, calibration, and prior art references.
+
+## Related Open-Source & Free Hosted Resources
+
+- [Computer-Use Set-of-Mark & JCS Journey Replay Studio](https://amarel-taylor-scott.github.io/playgrounds/computer-use-journey-studio/): Client-side browser playground for 0-100% analog confidence, Set-of-Mark overlays, and JCS replay tapes.
+- [Teleion Labs Free Remote Org Brain](https://app.teleionlabs.com/start): Free OAuth 2.1 Vector + Graph MCP Org Brain for multi-agent workflows.

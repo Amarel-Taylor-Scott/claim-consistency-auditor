@@ -28,6 +28,8 @@ def test_mcp_initialize_list_and_sample_plan_roundtrip() -> None:
         "verify_epistemic_ledger",
         "evaluate_calibration",
         "hypergeometric_sample_plan",
+        "evaluate_analog_calibration",
+        "verify_screen_claims",
     }
 
     call_resp = handle_rpc_message(

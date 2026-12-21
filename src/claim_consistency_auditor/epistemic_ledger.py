@@ -118,6 +118,7 @@ def build_epistemic_ledger(
     a_min_blend = float(a_cfg["tension_min_blend"])
     a_pen = float(a_cfg["tension_confidence_penalty"])
     a_contested_min = float(a_cfg["contested_tension_min"])
+    usable_floor = float(cell["usable_confidence_floor_0_100"])
 
     quarantined_claims: set[str] = set()
     quarantined_sources: set[str] = set()
@@ -191,13 +192,18 @@ def build_epistemic_ledger(
             ind_score = None
             echo_score = None
 
+        conf_rounded = round(conf_score, a_digits)
+        margin_vs_floor = round(conf_score - usable_floor, a_digits)
         analog_profile = {
             "scale_max": a_scale,
             "support_strength_0_100": round(support_score, a_digits),
             "refutation_strength_0_100": round(refutation_score, a_digits),
             "tension_index_0_100": round(tension_score, a_digits),
             "signed_balance": round(signed_balance, a_digits),
-            "confidence_0_100": round(conf_score, a_digits),
+            "confidence_0_100": conf_rounded,
+            "usable_confidence_floor_0_100": usable_floor,
+            "confidence_margin_vs_floor": margin_vs_floor,
+            "meets_usable_confidence_floor": bool(conf_score >= usable_floor and not quarantined_hit),
             "source_independence_0_100": ind_score,
             "echo_duplication_ratio_0_100": echo_score,
             "is_quarantined_zeroed": quarantined_hit,
@@ -227,7 +233,11 @@ def build_epistemic_ledger(
     if entries:
         conf_vals = [float(e["analog_profile"]["confidence_0_100"]) for e in entries]
         tens_vals = [float(e["analog_profile"]["tension_index_0_100"]) for e in entries]
+        usable_cnt = sum(1 for e in entries if bool(e["analog_profile"]["meets_usable_confidence_floor"]))
         analog_summary = {
+            "usable_confidence_floor_0_100": usable_floor,
+            "usable_claim_count": usable_cnt,
+            "retained_below_floor_count": len(entries) - usable_cnt,
             "mean_confidence_0_100": round(sum(conf_vals) / float(len(conf_vals)), a_digits),
             "mean_tension_0_100": round(sum(tens_vals) / float(len(tens_vals)), a_digits),
             "max_tension_0_100": round(max(tens_vals), a_digits),
@@ -235,6 +245,9 @@ def build_epistemic_ledger(
         }
     else:
         analog_summary = {
+            "usable_confidence_floor_0_100": usable_floor,
+            "usable_claim_count": 0,
+            "retained_below_floor_count": 0,
             "mean_confidence_0_100": None,
             "mean_tension_0_100": None,
             "max_tension_0_100": None,

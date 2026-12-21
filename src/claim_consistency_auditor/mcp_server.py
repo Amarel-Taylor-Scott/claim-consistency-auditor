@@ -6,7 +6,12 @@ import json
 import sys
 from typing import Any, Mapping, Sequence, TextIO
 
-from .calibration import build_hypergeometric_sample_plan, evaluate_calibration
+from .calibration import (
+    build_hypergeometric_sample_plan,
+    evaluate_analog_confidence_calibration,
+    evaluate_calibration,
+)
+from .computer_use_verifier import verify_computer_use_screen_claims
 from .epistemic_ledger import verify_ledger_chain
 from .gates import assert_no_disallowed_output_keys
 from .grid_runtime import NodeGrid, format_json, load_taxonomy
@@ -73,6 +78,32 @@ def build_tool_definitions() -> list[dict[str, Any]]:
                 "required": ["population_size"],
             },
         },
+        {
+            "name": "evaluate_analog_calibration",
+            "description": "Evaluate continuous 0-100% analog confidence calibration against the 70% default usable floor with SHA-256 receipt.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "records": {"type": "array", "items": {"type": "object"}},
+                    "usable_confidence_floor_0_100": {"type": "integer"},
+                    "regime": {"type": "string"},
+                },
+                "required": ["records"],
+            },
+        },
+        {
+            "name": "verify_screen_claims",
+            "description": "Audit Computer-Use screen claims with OS-14 secret scrubbing, fail-closed human-handoff gates, and 0-100% pre-click confidence receipts.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "screen_payload": {"type": "object"},
+                    "regime": {"type": "string"},
+                    "as_of_date": {"type": "string"},
+                },
+                "required": ["screen_payload"],
+            },
+        },
     ]
 
 
@@ -135,6 +166,31 @@ def _call_tool(
         )
         assert_no_disallowed_output_keys(res, grid.disallowed_output_keys)
         return res
+    if name == "evaluate_analog_calibration":
+        records = arguments.get("records")
+        if not isinstance(records, Sequence) or isinstance(records, (str, bytes)):
+            raise ValueError("records must be an array")
+        raw_floor = arguments.get("usable_confidence_floor_0_100")
+        floor_override = None if raw_floor is None else int(raw_floor)
+        res = evaluate_analog_confidence_calibration(
+            list(records),
+            grid=grid,
+            cell=cell,
+            usable_floor_override=floor_override,
+        )
+        assert_no_disallowed_output_keys(res, grid.disallowed_output_keys)
+        return res
+    if name == "verify_screen_claims":
+        payload = arguments.get("screen_payload")
+        if not isinstance(payload, Mapping):
+            raise ValueError("screen_payload must be an object")
+        return verify_computer_use_screen_claims(
+            screen_payload=dict(payload),
+            grid=grid,
+            taxonomy=taxonomy,
+            regime=regime,
+            as_of_date=str(arguments.get("as_of_date") or ""),
+        )
     raise _UnknownToolError(name)
 
 
