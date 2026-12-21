@@ -48,6 +48,41 @@
     "err_invalid_params": -32602,
     "err_internal": -32603
   },
+  "otel_extraction": {
+    "provider_attribute_keys": ["gen_ai.provider.name", "gen_ai.system"],
+    "model_attribute_keys": ["gen_ai.response.model", "gen_ai.request.model"],
+    "operation_attribute_keys": ["gen_ai.operation.name"],
+    "agent_attribute_keys": ["gen_ai.agent.name", "service.name"],
+    "tool_attribute_keys": ["gen_ai.tool.name", "tool.name"],
+    "completion_attribute_keys": [
+      "gen_ai.output.messages",
+      "gen_ai.completion",
+      "gen_ai.response.text"
+    ],
+    "source_attribute_keys": [
+      "gen_ai.tool.output",
+      "gen_ai.retrieval.documents",
+      "gen_ai.input.messages",
+      "gen_ai.prompt"
+    ],
+    "completion_event_names": [
+      "gen_ai.content.completion",
+      "gen_ai.choice",
+      "gen_ai.client.inference.operation.details"
+    ],
+    "source_event_names": [
+      "gen_ai.content.prompt",
+      "gen_ai.tool.result",
+      "gen_ai.retrieval.document"
+    ],
+    "input_token_keys": ["gen_ai.usage.input_tokens", "gen_ai.usage.prompt_tokens"],
+    "output_token_keys": ["gen_ai.usage.output_tokens", "gen_ai.usage.completion_tokens"],
+    "quote_regex_pattern": "\"([^\"]{8,240})\"",
+    "max_spans": 1000,
+    "max_quotes_per_claim": 16,
+    "ns_per_second": 1000000000,
+    "date_iso_prefix_len": 10
+  },
   "expansion_policy": {
     "integer_step_multiplier": 2,
     "integer_min_step": 1,
@@ -255,6 +290,42 @@
     "check_scope_conflicts": {
       "type": "boolean",
       "default": true
+    },
+    "brier_drift_max_delta": {
+      "type": "choice",
+      "choices": [0.01, 0.02, 0.05, 0.1],
+      "default": 0.05
+    },
+    "log_loss_drift_max_delta": {
+      "type": "choice",
+      "choices": [0.05, 0.1, 0.15, 0.2, 0.5],
+      "default": 0.15
+    },
+    "abstention_drift_max_delta": {
+      "type": "choice",
+      "choices": [0.05, 0.1, 0.15, 0.2, 0.3],
+      "default": 0.15
+    },
+    "max_atomic_claims_per_passage": {
+      "type": "integer_range",
+      "low": 4,
+      "high": 512,
+      "default": 64,
+      "step": 4
+    },
+    "min_atomic_claim_chars": {
+      "type": "integer_range",
+      "low": 4,
+      "high": 64,
+      "default": 12,
+      "step": 4
+    },
+    "max_imported_otel_spans": {
+      "type": "integer_range",
+      "low": 8,
+      "high": 100000,
+      "default": 10000,
+      "step": 8
     }
   },
   "constraints": [

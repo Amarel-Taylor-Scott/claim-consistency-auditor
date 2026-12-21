@@ -136,6 +136,81 @@ def evaluate_calibration(
     }
 
 
+def evaluate_calibration_drift(
+    baseline_records: Iterable[Mapping[str, Any]],
+    candidate_records: Iterable[Mapping[str, Any]],
+    grid: NodeGrid,
+    cell: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Compare baseline vs candidate calibration windows using exact Decimal drift thresholds."""
+    base_eval = evaluate_calibration(baseline_records, grid=grid, cell=cell)
+    cand_eval = evaluate_calibration(candidate_records, grid=grid, cell=cell)
+
+    brier_max_delta = Decimal(str(cell["brier_drift_max_delta"]))
+    logloss_max_delta = Decimal(str(cell["log_loss_drift_max_delta"]))
+    abstain_max_delta = Decimal(str(cell["abstention_drift_max_delta"]))
+    precision = int(cell["decimal_precision"])
+
+    if base_eval["evaluated_count"] == 0 or cand_eval["evaluated_count"] == 0:
+        return {
+            "schema_id": "claim_calibration_drift_report_v1",
+            "epistemic_scope_notice": grid.epistemic_scope_notice,
+            "intent_inference_prohibited": grid.intent_inference_prohibited,
+            "human_review_required": grid.human_review_required,
+            "drift_status": "insufficient_data",
+            "drift_detected": False,
+            "triggered_drift_axes": [],
+            "brier_delta": None,
+            "log_loss_delta": None,
+            "abstention_rate_delta": None,
+            "effective_peer_families_delta": None,
+            "baseline": base_eval,
+            "candidate": cand_eval,
+        }
+
+    triggered: list[str] = []
+    with localcontext() as ctx:
+        ctx.prec = precision
+        brier_delta = Decimal(str(cand_eval["brier_score"])) - Decimal(str(base_eval["brier_score"]))
+        log_loss_delta = Decimal(str(cand_eval["log_loss"])) - Decimal(str(base_eval["log_loss"]))
+        abstain_delta = Decimal(str(cand_eval["abstention_rate"])) - Decimal(str(base_eval["abstention_rate"]))
+        eff_fam_delta = Decimal(str(cand_eval["effective_peer_families"])) - Decimal(
+            str(base_eval["effective_peer_families"])
+        )
+
+        if brier_delta > brier_max_delta:
+            triggered.append("brier_score_degradation")
+        if log_loss_delta > logloss_max_delta:
+            triggered.append("log_loss_degradation")
+        if abs(abstain_delta) > abstain_max_delta:
+            triggered.append("abstention_rate_shift")
+        if int(cand_eval["distinct_peer_families"]) < int(cell["min_independent_families"]):
+            triggered.append("peer_family_diversity_below_minimum")
+
+    drift_detected = len(triggered) > 0
+    return {
+        "schema_id": "claim_calibration_drift_report_v1",
+        "epistemic_scope_notice": grid.epistemic_scope_notice,
+        "intent_inference_prohibited": grid.intent_inference_prohibited,
+        "human_review_required": grid.human_review_required,
+        "drift_status": "drift_alert" if drift_detected else "stable",
+        "drift_detected": drift_detected,
+        "triggered_drift_axes": triggered,
+        "thresholds": {
+            "brier_drift_max_delta": str(brier_max_delta),
+            "log_loss_drift_max_delta": str(logloss_max_delta),
+            "abstention_drift_max_delta": str(abstain_max_delta),
+            "min_independent_families": int(cell["min_independent_families"]),
+        },
+        "brier_delta": str(brier_delta),
+        "log_loss_delta": str(log_loss_delta),
+        "abstention_rate_delta": str(abstain_delta),
+        "effective_peer_families_delta": str(eff_fam_delta),
+        "baseline": base_eval,
+        "candidate": cand_eval,
+    }
+
+
 def build_hypergeometric_sample_plan(
     population_size: int,
     grid: NodeGrid,

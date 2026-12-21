@@ -1,6 +1,10 @@
 """Pure-stdlib deterministic epistemic claim consistency auditor."""
 
-from .calibration import build_hypergeometric_sample_plan, evaluate_calibration
+from .calibration import (
+    build_hypergeometric_sample_plan,
+    evaluate_calibration,
+    evaluate_calibration_drift,
+)
 from .ci_reporters import render_junit_xml, render_sarif_210
 from .contradiction_checker import check_contradictions
 from .epistemic_ledger import build_epistemic_ledger, verify_ledger_chain
@@ -22,11 +26,16 @@ from .grid_runtime import (
 from .injection_quarantine import quarantine_untrusted_inputs
 from .lineage_collapse import collapse_lineages, effective_counts_for_sources
 from .linguistic_risk_triage import triage_linguistic_risk_cues
+from .otel_bridge import (
+    decompose_passage_to_atomic_claims,
+    export_audit_report_to_otel_spans,
+    extract_audit_bundle_from_otel_spans,
+)
 from .quote_span_verifier import verify_quote_spans
 from .report_builder import run_claim_audit
 from .schema import AuditInput, CitationSpan, ClaimRecord, SourceRecord
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "AuditInput",
@@ -44,9 +53,13 @@ __all__ = [
     "check_contradictions",
     "check_no_em_dash",
     "collapse_lineages",
+    "decompose_passage_to_atomic_claims",
     "domain_agnostic_naming_gate",
     "effective_counts_for_sources",
     "evaluate_calibration",
+    "evaluate_calibration_drift",
+    "export_audit_report_to_otel_spans",
+    "extract_audit_bundle_from_otel_spans",
     "load_taxonomy",
     "quarantine_untrusted_inputs",
     "render_junit_xml",

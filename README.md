@@ -32,9 +32,11 @@ Runtime output gates fail closed if any disallowed pseudoscience key appears any
 - `linguistic_risk_triage.py`: declarative taxonomy cue matcher (`config/risk_signal_taxonomy.json`) returning rule IDs, spans, and verification triage actions (never a lie score).
 - `injection_quarantine.py`: fail-closed prompt-injection and stealth-character scanner treating all untrusted text strictly as data.
 - `epistemic_ledger.py`: classification across the 5 permitted statuses (`verified_by_span`, `corroborated_independent`, `single_lineage_uncorroborated`, `contested_conflict`, `insufficient_evidence_abstain`) with an append-only SHA-256 hash chain.
-- `calibration.py`: exact `Decimal` Brier score, log-loss, abstention rate, peer-family diversity (Simpson effective count), and exact hypergeometric zero-acceptance spot-check sample planning.
+- `calibration.py`: exact `Decimal` Brier score, log-loss, abstention rate, peer-family diversity (Simpson effective count), `evaluate_calibration_drift` window comparison, and exact hypergeometric zero-acceptance spot-check sample planning.
+- `otel_bridge.py`: deterministic zero-LLM atomic claim passage decomposer (`decompose_passage_to_atomic_claims`) and OpenTelemetry `gen_ai.*` / OTLP span bundle extractor and exporter (`extract_audit_bundle_from_otel_spans`, `export_audit_report_to_otel_spans`).
+- `ci_reporters.py`: SARIF 2.1.0 and JUnit XML CI reporters (`--format sarif|junit|otel`).
 - `report_builder.py`: deterministic pipeline runner returning canonical receipted JSON.
-- `cli.py`: `audit`, `verify-ledger`, `calibrate`, and `sample-plan` commands.
+- `cli.py`: `audit`, `audit-otel`, `verify-ledger`, `calibrate`, `calibration-drift`, `sample-plan`, and `serve-mcp` commands.
 
 ## Configuration Grids
 
@@ -55,8 +57,10 @@ PYTHONPATH=src python3 -m pytest -q
 
 ```bash
 claim-consistency-auditor audit --input bundle.json --output report.json --as-of 2026-12-20
+claim-consistency-auditor audit-otel --input otlp_spans.json --format sarif --output audit.sarif
 claim-consistency-auditor verify-ledger --input report.json
 claim-consistency-auditor calibrate --input calibration.json
+claim-consistency-auditor calibration-drift --baseline base_cal.json --candidate cand_cal.json --fail-on-drift
 claim-consistency-auditor sample-plan --population 200 --confidence 0.95 --max-error-rate 0.05 --seed run-1
 ```
 
