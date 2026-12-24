@@ -70,10 +70,10 @@ claim-consistency-auditor sample-plan --population 200 --confidence 0.95 --max-e
 
 You can also invoke via `python3 -m claim_consistency_auditor ...` and select alternate grid regimes with `--regime strict_verification` (`80%` floor) or `--regime high_throughput_triage` (`60%` floor).
 
-## Related Free Teleion Labs Ecosystem
+## Related Teleion Labs Ecosystem
 
 - [org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator): Pure-stdlib MIT Analog `0-100` Epistemic Org Brain generator (`70%` default usable confidence floor) with `44` CLI subcommands, `15` STDIO/HTTP `/mcp/v1` tools, and Zero-API Computer-Use onboarding.
-- [Teleion Labs 0-100 Analog Confidence & Contention Grader](https://teleionlabs.com/grader): Free continuous `0-100` epistemic confidence and contention evaluator.
+- [Teleion Labs 0-100 Analog Confidence & Contention Grader](https://teleionlabs.com/grader): Continuous `0-100` epistemic confidence and contention evaluator.
 - [SKILL.md](SKILL.md) | [llms.txt](llms.txt) | [ATTRIBUTION_AND_PRIOR_ART.md](ATTRIBUTION_AND_PRIOR_ART.md)
 
 ## License

@@ -13,7 +13,7 @@
 - [src/claim_consistency_auditor/mcp_server.py](src/claim_consistency_auditor/mcp_server.py): 6-tool pure-stdlib stdio JSON-RPC 2.0 MCP server.
 - [ATTRIBUTION_AND_PRIOR_ART.md](ATTRIBUTION_AND_PRIOR_ART.md): Epistemic verification, calibration, and prior art references.
 
-## Related Open-Source & Free Hosted Resources
+## Related Open-Source Resources
 
 - [Computer-Use Set-of-Mark & JCS Journey Replay Studio](https://amarel-taylor-scott.github.io/playgrounds/computer-use-journey-studio/): Client-side browser playground for 0-100% analog confidence, Set-of-Mark overlays, and JCS replay tapes.
-- [Teleion Labs Free Remote Org Brain](https://app.teleionlabs.com/start): Free OAuth 2.1 Vector + Graph MCP Org Brain for multi-agent workflows.
+- [Teleion Labs](https://teleionlabs.com/): Your Org Brain is a combined graph and vector database that supercharges your bots and agents.
